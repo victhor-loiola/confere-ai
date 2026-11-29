@@ -1,4 +1,4 @@
-from src.config import MAX_VERIFICACOES, PONTOS_PARA_BONUS
+from src.config import MAX_VERIFICACOES, PONTOS_PARA_BONUS, NIVEIS, TAMANHO_MAXIMO_NOME, NOME_PADRAO
 from src.funcoes import (
     calcular_pontos,
     tomar_dano,
@@ -16,6 +16,12 @@ from src.funcoes import (
     calcular_taxa_acerto,
     colunas_disponiveis,
     quebrar_texto,
+    calcular_nivel,
+    parametros_do_nivel,
+    adicionar_letra_ao_nome,
+    limpar_nome,
+    adicionar_ao_ranking,
+    posicao_no_ranking,
 )
 
 
@@ -181,3 +187,96 @@ def test_quebrar_texto_respeita_largura():
 def test_quebrar_texto_palavra_maior_que_a_largura():
     """Uma palavra maior que a largura fica sozinha na linha, sem travar."""
     assert quebrar_texto("supercalifragilistico ok", 5, len) == ["supercalifragilistico", "ok"]
+
+
+# ---------------------------------------------------------------- Niveis
+def test_nivel_inicial():
+    """Com menos de 50 pontos o jogador esta no nivel 1."""
+    assert calcular_nivel(0) == 1
+    assert calcular_nivel(49) == 1
+
+
+def test_nivel_sobe_a_cada_50_pontos():
+    """A cada 50 pontos o nivel aumenta."""
+    assert calcular_nivel(50) == 2
+    assert calcular_nivel(100) == 3
+
+
+def test_nivel_nao_passa_do_ultimo():
+    """O nivel nunca passa da quantidade de niveis configurados."""
+    assert calcular_nivel(1000) == len(NIVEIS)
+
+
+def test_niveis_ficam_mais_dificeis():
+    """Niveis maiores devem ter posts mais rapidos e IA menos confiavel."""
+    nivel_1 = parametros_do_nivel(1)
+    nivel_3 = parametros_do_nivel(3)
+    assert nivel_3["velocidade"] > nivel_1["velocidade"]
+    assert nivel_3["intervalo"] < nivel_1["intervalo"]
+    assert nivel_3["confianca_maxima"] < nivel_1["confianca_maxima"]
+
+
+def test_parametros_de_nivel_fora_do_intervalo():
+    """Um nivel invalido deve usar o nivel mais proximo, sem erro."""
+    assert parametros_do_nivel(0) == NIVEIS[0]
+    assert parametros_do_nivel(99) == NIVEIS[-1]
+
+
+# ---------------------------------------------------------------- Nome do jogador
+def test_adicionar_letra_ao_nome():
+    """Letras validas devem ser acrescentadas ao nome."""
+    assert adicionar_letra_ao_nome("An", "a") == "Ana"
+
+
+def test_adicionar_letra_recusa_separador_e_teclas_especiais():
+    """O ';' e teclas sem texto (setas, shift...) nao entram no nome."""
+    assert adicionar_letra_ao_nome("Ana", ";") == "Ana"
+    assert adicionar_letra_ao_nome("Ana", "") == "Ana"
+    assert adicionar_letra_ao_nome("Ana", "\r") == "Ana"
+
+
+def test_adicionar_letra_respeita_tamanho_maximo():
+    """O nome nao deve passar do tamanho maximo."""
+    nome_cheio = "x" * TAMANHO_MAXIMO_NOME
+    assert adicionar_letra_ao_nome(nome_cheio, "y") == nome_cheio
+
+
+def test_limpar_nome():
+    """Espacos nas pontas e ';' devem ser removidos."""
+    assert limpar_nome("  Pi;etro  ") == "Pietro"
+
+
+def test_limpar_nome_vazio_usa_padrao():
+    """Sem nome digitado, deve usar o nome padrao."""
+    assert limpar_nome("   ") == NOME_PADRAO
+
+
+# ---------------------------------------------------------------- Ranking
+def test_ranking_insere_na_posicao_certa():
+    """Uma pontuacao intermediaria deve entrar no meio do ranking."""
+    ranking = [("Ana", 150), ("Bia", 60)]
+    assert adicionar_ao_ranking(ranking, "Caio", 90, 5) == [("Ana", 150), ("Caio", 90), ("Bia", 60)]
+
+
+def test_ranking_empate_mantem_quem_chegou_antes():
+    """Em caso de empate, a pontuacao mais antiga fica na frente."""
+    ranking = [("Ana", 90)]
+    assert adicionar_ao_ranking(ranking, "Bia", 90, 5) == [("Ana", 90), ("Bia", 90)]
+
+
+def test_ranking_respeita_tamanho_maximo():
+    """O ranking nao deve passar do tamanho maximo; a menor pontuacao sai."""
+    ranking = [("A", 50), ("B", 40), ("C", 30)]
+    assert adicionar_ao_ranking(ranking, "D", 45, 3) == [("A", 50), ("D", 45), ("B", 40)]
+
+
+def test_ranking_ignora_partida_sem_pontos():
+    """Partidas com 0 pontos nao entram no ranking."""
+    assert adicionar_ao_ranking([("Ana", 10)], "Bia", 0, 5) == [("Ana", 10)]
+
+
+def test_posicao_no_ranking():
+    """Deve encontrar a posicao do jogador, ou 0 se ele nao estiver no ranking."""
+    ranking = [("Ana", 150), ("Bia", 60)]
+    assert posicao_no_ranking(ranking, "Bia", 60) == 2
+    assert posicao_no_ranking(ranking, "Caio", 10) == 0
