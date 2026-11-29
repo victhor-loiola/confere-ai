@@ -50,7 +50,24 @@ INTERVALO_NOVO_POST = 2200       # milissegundos entre um post e outro
 COLUNAS_POSTS = (20, 275, 530)   # posições x onde os posts podem aparecer
 
 ALTURA_HUD = 74                  # placar (linha 1) + mensagens (linha 2)
-DURACAO_MENSAGEM = 1800          # milissegundos que a mensagem fica na tela
+DURACAO_MENSAGEM = 2200          # milissegundos que a mensagem fica na tela
+
+# ---------------------------------------------------------------- Níveis de dificuldade
+# A cada PONTOS_POR_NIVEL pontos o jogo sobe um nível: os posts caem mais rápido,
+# aparecem com mais frequência e o assistente de IA fica menos confiável.
+# O nível 1 usa os mesmos valores da versão inicial do jogo.
+PONTOS_POR_NIVEL = 50
+NIVEIS = (
+    {"velocidade": VELOCIDADE_POST, "intervalo": INTERVALO_NOVO_POST,
+     "confianca_minima": CONFIANCA_MINIMA, "confianca_maxima": CONFIANCA_MAXIMA},
+    {"velocidade": 1.8, "intervalo": 1900, "confianca_minima": 0.52, "confianca_maxima": 0.93},
+    {"velocidade": 2.2, "intervalo": 1650, "confianca_minima": 0.50, "confianca_maxima": 0.88},
+)
+
+# ---------------------------------------------------------------- Ranking e nome do jogador
+TAMANHO_RANKING = 5              # quantas pontuações ficam salvas
+TAMANHO_MAXIMO_NOME = 12
+NOME_PADRAO = "Jogador"
 
 # ---------------------------------------------------------------- Arquivos
 # Caminhos montados a partir da pasta do projeto, para funcionar
@@ -59,4 +76,6 @@ PASTA_PROJETO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CAMINHO_RECORDE = os.path.join(PASTA_PROJETO, "data", "recorde.txt")
 CAMINHO_POSTS = os.path.join(PASTA_PROJETO, "data", "posts.txt")
+CAMINHO_RANKING = os.path.join(PASTA_PROJETO, "data", "ranking.txt")
 CAMINHO_SPRITES = os.path.join(PASTA_PROJETO, "assets", "imagens", "spritesheet.bmp")
+PASTA_SONS = os.path.join(PASTA_PROJETO, "assets", "sons")

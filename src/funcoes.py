@@ -8,6 +8,10 @@ from src.config import (
     PONTOS_PARA_BONUS,
     MAX_VERIFICACOES,
     LIMITE_CONFIANCA_BAIXA,
+    PONTOS_POR_NIVEL,
+    NIVEIS,
+    TAMANHO_MAXIMO_NOME,
+    NOME_PADRAO,
 )
 
 
@@ -166,3 +170,71 @@ def quebrar_texto(texto, largura_maxima, medir_largura):
         linhas.append(linha_atual)
 
     return linhas
+
+
+# ---------------------------------------------------------------- Níveis de dificuldade
+def calcular_nivel(pontos):
+    """Retorna o nível (1, 2, 3...) de acordo com os pontos, sem passar do último nível."""
+    nivel = 1 + pontos // PONTOS_POR_NIVEL
+    return limitar_valor(nivel, 1, len(NIVEIS))
+
+
+def parametros_do_nivel(nivel):
+    """Retorna o dicionário de velocidade, intervalo e confiança da IA do nível informado."""
+    indice = limitar_valor(nivel - 1, 0, len(NIVEIS) - 1)
+    return NIVEIS[indice]
+
+
+# ---------------------------------------------------------------- Nome do jogador
+def adicionar_letra_ao_nome(nome, caractere):
+    """Acrescenta um caractere digitado ao nome, se ele for válido e houver espaço.
+
+    O ';' é recusado porque é o separador usado no arquivo de ranking.
+    """
+    if len(caractere) != 1 or not caractere.isprintable() or caractere == ";":
+        return nome
+    if len(nome) >= TAMANHO_MAXIMO_NOME:
+        return nome
+    return nome + caractere
+
+
+def limpar_nome(nome):
+    """Prepara o nome para o ranking: tira espaços das pontas e usa o nome padrão se ficar vazio."""
+    nome = nome.replace(";", "").strip()
+    nome = nome[:TAMANHO_MAXIMO_NOME]
+    if nome == "":
+        return NOME_PADRAO
+    return nome
+
+
+# ---------------------------------------------------------------- Ranking
+def adicionar_ao_ranking(ranking, nome, pontos, tamanho_maximo):
+    """Insere (nome, pontos) no ranking, mantendo a ordem do maior para o menor.
+
+    ranking é uma lista de tuplas (nome, pontos) já ordenada. Em caso de empate,
+    quem entrou antes fica na frente. Partidas com 0 pontos não entram.
+    Retorna uma nova lista com no máximo tamanho_maximo posições.
+    """
+    if pontos <= 0:
+        return ranking[:tamanho_maximo]
+
+    novo_ranking = []
+    inserido = False
+    for registro in ranking:
+        if not inserido and pontos > registro[1]:
+            novo_ranking.append((nome, pontos))
+            inserido = True
+        novo_ranking.append(registro)
+
+    if not inserido:
+        novo_ranking.append((nome, pontos))
+
+    return novo_ranking[:tamanho_maximo]
+
+
+def posicao_no_ranking(ranking, nome, pontos):
+    """Retorna a posição (1, 2, 3...) de (nome, pontos) no ranking, ou 0 se não estiver nele."""
+    for indice, registro in enumerate(ranking):
+        if registro == (nome, pontos):
+            return indice + 1
+    return 0
