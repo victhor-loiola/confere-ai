@@ -4,8 +4,8 @@ Esta pasta contem testes automatizados do projeto.
 
 ## Arquivos
 
-- `test_logica.py`: valida funcoes puras de logica em `src/funcoes.py`.
-- `test_dados.py`: valida a leitura do banco de posts e do recorde em `src/dados.py`.
+- `test_logica.py`: valida funcoes puras de logica em `src/funcoes.py` (pontos, vidas, IA simulada, verificacoes, niveis, nome e ranking).
+- `test_dados.py`: valida a leitura do banco de posts, do recorde e do ranking em `src/dados.py`.
 
 ## Como executar
 
