@@ -5,6 +5,9 @@ from src.dados import (
     carregar_recorde,
     interpretar_linha_post,
     carregar_posts,
+    interpretar_linha_ranking,
+    carregar_ranking,
+    salvar_ranking,
 )
 
 
@@ -13,6 +16,7 @@ def test_interpretar_linha_post_real():
     assert interpretar_linha_post("real;Site oficial divulga horario\n") == {
         "texto": "Site oficial divulga horario",
         "real": True,
+        "dica": "",
     }
 
 
@@ -21,6 +25,16 @@ def test_interpretar_linha_post_falso_com_maiusculas():
     assert interpretar_linha_post("FALSO; Compartilhe urgente!") == {
         "texto": "Compartilhe urgente!",
         "real": False,
+        "dica": "",
+    }
+
+
+def test_interpretar_linha_post_com_dica():
+    """O terceiro campo da linha deve virar a dica do post."""
+    assert interpretar_linha_post("falso;Banco pede senha;banco nunca pede senha") == {
+        "texto": "Banco pede senha",
+        "real": False,
+        "dica": "banco nunca pede senha",
     }
 
 
@@ -42,8 +56,8 @@ def test_carregar_posts_do_arquivo(tmp_path):
     arquivo = tmp_path / "posts.txt"
     arquivo.write_text("# teste\nreal;A\nlinha errada\nfalso;B\n", encoding="utf-8")
     assert carregar_posts(str(arquivo)) == [
-        {"texto": "A", "real": True},
-        {"texto": "B", "real": False},
+        {"texto": "A", "real": True, "dica": ""},
+        {"texto": "B", "real": False, "dica": ""},
     ]
 
 
@@ -78,3 +92,41 @@ def test_arquivo_de_posts_do_jogo_e_valido():
     falsos = [post for post in posts if not post["real"]]
     assert len(reais) >= 5
     assert len(falsos) >= 5
+
+
+def test_todos_os_posts_do_jogo_tem_dica():
+    """Cada post do banco do jogo deve ter uma dica para ensinar o jogador."""
+    for post in carregar_posts(CAMINHO_POSTS):
+        assert post["dica"] != ""
+
+
+# ---------------------------------------------------------------- Ranking
+def test_interpretar_linha_ranking_valida():
+    """Uma linha 'nome;pontos' deve virar a tupla (nome, pontos)."""
+    assert interpretar_linha_ranking("Ana;120\n") == ("Ana", 120)
+
+
+def test_interpretar_linha_ranking_invalida():
+    """Linhas sem pontos numericos, sem nome ou vazias devem ser ignoradas."""
+    assert interpretar_linha_ranking("Ana;muitos") is None
+    assert interpretar_linha_ranking(";50") is None
+    assert interpretar_linha_ranking("") is None
+
+
+def test_salvar_e_carregar_ranking(tmp_path):
+    """O ranking salvo deve ser lido de volta na mesma ordem."""
+    arquivo = tmp_path / "ranking.txt"
+    salvar_ranking(str(arquivo), [("Ana", 150), ("Bia", 90)])
+    assert carregar_ranking(str(arquivo)) == [("Ana", 150), ("Bia", 90)]
+
+
+def test_carregar_ranking_ordena_e_limita(tmp_path):
+    """Mesmo com o arquivo fora de ordem, o ranking volta ordenado e com no maximo 5 linhas."""
+    arquivo = tmp_path / "ranking.txt"
+    arquivo.write_text("A;10\nB;60\nC;30\nlinha errada\nD;90\nE;20\nF;50\n", encoding="utf-8")
+    assert carregar_ranking(str(arquivo)) == [("D", 90), ("B", 60), ("F", 50), ("C", 30), ("E", 20)]
+
+
+def test_carregar_ranking_arquivo_inexistente(tmp_path):
+    """Sem arquivo, o ranking deve comecar vazio."""
+    assert carregar_ranking(str(tmp_path / "nao_existe.txt")) == []
